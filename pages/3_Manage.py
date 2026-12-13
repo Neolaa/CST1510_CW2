@@ -8,6 +8,22 @@ from app_model.session import require_login
 st.set_page_config(page_title="Manage", layout="wide")
 require_login()
 
+st.markdown("""
+<style>
+
+/* Manage page background */
+.stApp {
+    background:
+        radial-gradient(ellipse at 15% 15%, rgba(20, 184, 166, 0.13), transparent 40%),
+        radial-gradient(ellipse at 85% 80%, rgba(59, 130, 246, 0.10), transparent 40%),
+        linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #0B1120 100%);
+    background-attachment: fixed;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
 st.title("Manage the data")
 conn = connect_database()
 

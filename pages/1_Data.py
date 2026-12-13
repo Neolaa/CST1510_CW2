@@ -4,8 +4,24 @@ from app_model.db import connect_database
 from app_model.records import count_records, get_all_records, get_columns, search_records
 from app_model.session import require_login
 
+
 st.set_page_config(page_title="Data", layout="wide")
 require_login()
+
+st.markdown("""
+<style>
+
+/* Data page background */
+.stApp {
+    background:
+        radial-gradient(ellipse at 15% 15%, rgba(20, 184, 166, 0.13), transparent 40%),
+        radial-gradient(ellipse at 85% 80%, rgba(59, 130, 246, 0.10), transparent 40%),
+        linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #0B1120 100%);
+    background-attachment: fixed;
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 st.title("Data")
 conn = connect_database()
@@ -25,7 +41,10 @@ if search_text:
 
 # slider for cases
 low, high = float(df["cases"].min()), float(df["cases"].max())
-chosen = st.slider("cases range", low, high, (low, high))
+if low == high:
+    chosen = (low, high)
+else:
+    chosen = st.slider("cases range", low, high, (low, high))
 df = df[df["cases"].between(*chosen)]
 
 # sort

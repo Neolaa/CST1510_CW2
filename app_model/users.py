@@ -18,14 +18,28 @@ def is_valid_hash(password, hashed):
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
+def update_password(conn, username, new_password):
+    """Updates a user's password after hashing the new password."""
+    password_hash = generate_hash(new_password)
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE users SET password_hash = ? WHERE username = ?",
+        (password_hash, username)
+    )
+    conn.commit()
+
+
+
 # ---- SQL: create, read, update, delete -------------------------------------
 
-def add_user(conn, username, password_hash, role="user"):
+def add_user(conn, username, password_hash, role="user", email=None,
+             first_name=None, last_name=None):
     """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
     cur = conn.cursor()
     cur.execute(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        (username, password_hash, role),
+        """INSERT INTO users (username, password_hash, role, email, first_name, last_name) 
+        VALUES (?, ?, ?, ?, ?, ?)""",
+        (username, password_hash, role, email, first_name, last_name),
     )
     conn.commit()
 
@@ -35,6 +49,65 @@ def get_user(conn, username):
     cur = conn.cursor()
     cur.execute("SELECT * FROM users WHERE username = ?", (username,))
     return cur.fetchone()
+
+def get_user_by_email(conn, email):
+    """Retrieves a user from the database using their email address"""
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT * FROM users WHERE email = ?",
+        (email,)
+    )
+    return cur.fetchone()
+
+
+def update_email(conn, username, new_email):
+    """Update a user's email address if it is valid and available."""
+    new_email = new_email.strip().lower()
+
+    # Check the email format
+    if not new_email or "@" not in new_email or "." not in new_email.split("@")[-1]:
+        return False, "Please enter a valid email address."
+
+    # Prevent another account from using the same email
+    existing_user = get_user_by_email(conn, new_email)
+    if existing_user and existing_user[1] != username:
+        return False, "That email address is already in use."
+
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE users SET email = ? WHERE username = ?",
+            (new_email, username)
+        )
+        conn.commit()
+        return True, "Email address updated successfully."
+
+    except sqlite3.IntegrityError:
+        return False, "That email address is already in use."
+    
+
+def change_password(conn, username, current_password, new_password):
+    """Verify the current password and update it."""
+    user = get_user(conn, username)
+
+    if not user or not bcrypt.checkpw(
+        current_password.encode("utf-8"), user[2].encode("utf-8")
+    ):
+        return False, "Current password is incorrect."
+
+    if (len(new_password) < 8
+        or not any(c.isupper() for c in new_password)
+        or not any(c.islower() for c in new_password)
+        or not any(c.isdigit() for c in new_password)
+        or not any(c in "!@#$%^&*()_+-=" for c in new_password)
+        or " " in new_password
+    ):
+        return False,"""Password must contain at least 8 characters, 
+                        an uppercase letter, a lowercase letter, a number 
+                        and a special character. Spaces are not allowed."""
+    
+    update_password(conn, username, new_password)
+    return True, "Password updated successfully."
 
 
 def get_all_users(conn):
@@ -60,15 +133,29 @@ def delete_user(conn, username):
 
 # ---- register and log in (Week 9, now using the database) --------------------
 
-def register_user(conn, username, password):
+def register_user(conn, username, password, email,
+                  first_name="", last_name=""):
     """Add a new user. Returns (True or False, a message)."""
+
     username = username.strip()
+    email = email.strip().lower()
+    first_name = first_name.strip()
+    last_name = last_name.strip()
+
+    if not first_name or not last_name:
+        return False, "Please enter your first and last name."
     if username == "":
         return False, "Username cannot be empty."
+    if not email or "@" not in email or "." not in email.split("@")[-1]:
+        return False, "Please enter a valid email address."
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
+    if get_user_by_email(conn, email) is not None:
+        return False, "That email address is already registered."
+
     try:
-        add_user(conn, username, generate_hash(password))
+        add_user(conn, username, generate_hash(password), email=email,
+                 first_name=first_name, last_name=last_name)
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
         return False, "That username is already taken."
     return True, "Registered. You can log in now."

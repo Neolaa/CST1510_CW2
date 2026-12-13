@@ -1,9 +1,11 @@
 import pandas as pd
 import streamlit as st
 
+
 from app_model.db import connect_database
-from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
+from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record, count_records, load_csv
 from app_model.session import require_login
+from pathlib import Path
 
 st.set_page_config(page_title="Manage", layout="wide")
 require_login()
@@ -26,6 +28,25 @@ st.markdown("""
 
 st.title("Manage the data")
 conn = connect_database()
+
+# Find the dataset and check whether records have been loaded.
+csv_path = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
+try:
+    total = count_records(conn)
+except Exception:
+    total = 0
+
+if total == 0:
+    if csv_path.exists():
+        load_csv(conn, csv_path)
+    else:
+        st.error("DATA/raw.csv could not be found.")
+        conn.close()
+        st.stop()
+
+df = get_all_records(conn)
+
 
 df = get_all_records(conn)
 if df.empty:

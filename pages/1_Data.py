@@ -1,7 +1,8 @@
 import streamlit as st
 
+from pathlib import Path
 from app_model.db import connect_database
-from app_model.records import count_records, get_all_records, get_columns, search_records
+from app_model.records import count_records, get_all_records, get_columns, search_records, load_csv
 from app_model.session import require_login
 
 
@@ -26,11 +27,22 @@ st.markdown("""
 st.title("Data")
 conn = connect_database()
 
+# Load the CSV if the records table is empty.
+csv_path = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
 try:
-    df = get_all_records(conn)
-except Exception:          # the records table does not exist yet
-    st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
-    st.stop()
+    total = count_records(conn)
+except Exception:
+    total = 0
+
+if total == 0:
+    if csv_path.exists():
+        load_csv(conn, csv_path)
+    else:
+        st.error("The dataset file DATA/raw.csv could not be found.")
+        st.stop()
+
+df = get_all_records(conn)
 
 # search
 left, right = st.columns([1, 2])

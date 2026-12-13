@@ -6,11 +6,34 @@ from app_model.users import get_user
 from app_model.user_manager import UserManager
 from app_model.session import require_login
 from app_model.schema import create_user_table
+from app_model.records import get_all_records, count_records, load_csv
+from pathlib import Path
+
+
 # Page configuration
 st.set_page_config(page_title="My Profile", layout="wide")
 require_login()
 
 conn = connect_database()
+
+# Find the dataset and check whether records have been loaded.
+csv_path = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
+try:
+    total = count_records(conn)
+except Exception:
+    total = 0
+
+if total == 0:
+    if csv_path.exists():
+        load_csv(conn, csv_path)
+    else:
+        st.error("DATA/raw.csv could not be found.")
+        conn.close()
+        st.stop()
+
+df = get_all_records(conn)
+
 create_user_table(conn)
 username = st.session_state["username"]
 

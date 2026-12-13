@@ -4,8 +4,9 @@ import streamlit as st
 
 from app_model.ai import AI_PROVIDER, ask_ai
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.records import get_all_records, count_records, load_csv
 from app_model.session import require_login
+from pathlib import Path
 
 st.set_page_config(page_title="Ask AI", layout="wide")
 require_login()
@@ -36,8 +37,26 @@ if not api_key:
     st.stop()
 
 conn = connect_database()
+
+# Find the dataset and check whether records have been loaded.
+csv_path = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
+try:
+    total = count_records(conn)
+except Exception:
+    total = 0
+
+if total == 0:
+    if csv_path.exists():
+        load_csv(conn, csv_path)
+    else:
+        st.error("DATA/raw.csv could not be found.")
+        conn.close()
+        st.stop()
+
 df = get_all_records(conn)
 conn.close()
+
 if df.empty:
     st.info("The database is empty. Run `python load_data.py` first.")
     st.stop()

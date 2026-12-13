@@ -2,9 +2,10 @@ import streamlit as st
 import plotly.express as px
 
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.records import get_all_records, load_csv, count_records
 from app_model.session import require_login
 from app_model.data_analyser import dataAnalyser
+from pathlib import Path
 
 ## Question: Which country has the highest number of cases?
 
@@ -29,6 +30,23 @@ st.markdown("""
 
 st.title("Dashboard")
 conn = connect_database()
+
+# Find the dataset and check whether records have been loaded.
+csv_path = Path(__file__).resolve().parent.parent / "DATA" / "raw.csv"
+
+try:
+    total = count_records(conn)
+except Exception:
+    total = 0
+
+if total == 0:
+    if csv_path.exists():
+        load_csv(conn, csv_path)
+    else:
+        st.error("DATA/raw.csv could not be found.")
+        conn.close()
+        st.stop()
+
 df = get_all_records(conn)
 conn.close()
 

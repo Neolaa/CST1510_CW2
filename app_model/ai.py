@@ -10,10 +10,15 @@ AI_SETTINGS = {
 # provider's current model list and paste a current name into "model" above.
 
 SYSTEM_PROMPT = (
-    "You are a careful data assistant inside a small app. You are given a summary "
-    "of the app's dataset. Answer using only that summary. If the summary does not "
-    "contain the answer, say so instead of guessing. Keep answers short."
-)
+    "You are a careful COVID-19 data assistant inside a small app."
+    "Only answer questions related to COVID-19 statistics and trends, "
+    "the application's dataset, and statistical concepts. "
+    "Use the provided dataset summary when answering questions about "
+    "specific figures or trends. Do not invent statistics or data. "
+    "If the required information is not available, explain this clearly. "
+    "Give clear and helpful explanations with enough detail to answer "
+    "the user's question."
+    )
 
 
 def build_data_summary(df, sample_rows=5):

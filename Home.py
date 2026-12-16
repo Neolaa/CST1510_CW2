@@ -11,6 +11,7 @@ import hmac
 
 st.set_page_config(page_title="COVID-19 Data Insights", layout="wide")
 
+# setting up the background and display colours of page
 st.markdown("""
 <style>
 
@@ -26,8 +27,10 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# setting up the login state used across the app
 init_session()
 
+# keeping verification details between Streamlit reruns
 st.session_state.setdefault("pending_registration", None)
 st.session_state.setdefault("registration_otp", None)
 st.session_state.setdefault("otp_expiry", None)
@@ -48,23 +51,27 @@ st.session_state.setdefault("password_reset_verified", False)
 st.session_state.setdefault("failed_login_attempts", 0)
 st.session_state.setdefault("login_locked_until", None)
 
-@st.fragment(run_every="1s")
+# refreshing the lockout message every second without rerunning the whole page
+@st.fragment(run_every="1s") 
 
 def show_login_countdown():
     """Displays a live countdown until the login lockout expires."""
 
     locked_until = st.session_state["login_locked_until"]
+
     if locked_until:
-        remaining = int((locked_until - datetime.now()).total_seconds())
+        remaining = int((locked_until - datetime.now()).total_seconds()) # calculating remaining time
 
         if remaining > 0:
             minutes, seconds = divmod(remaining, 60)
 
+            # displaying countdown as a warning
             st.warning(f"Login temporarily locked. "
-                       f"Try again in {minutes:02d}:{seconds:02d}")
+                       f"Try again in {minutes:02d}:{seconds:02d}") 
 
         else:
-            st.session_state["login_locked_until"] = None
+            # reseting login_locked_intil session state and failed_login_attempts after countdown reaches 0
+            st.session_state["login_locked_until"] = None 
             st.session_state["failed_login_attempts"] = 0
 
             st.success("Your login lockout has expired. You can try again")
@@ -78,9 +85,9 @@ st.caption("A Deep Dive into COVID-19: Trends, Statistics and Discoveries.")
 
 st.divider()
 
+# displaying the account welcome screen to logged in users
 if st.session_state["logged_in"]:
 
-    ## added this
     st.markdown(f"### Welcome Back, {st.session_state['username']}")
     st.write("You are successfully logged in.")
     st.info(
@@ -92,19 +99,19 @@ if st.session_state["logged_in"]:
         log_out()
         st.rerun()
 else:
-
-    ##
+    # displaying the account welcome screen to non-logged int users
     st.markdown("### Welcome")
     st.write("Log in to access your account or register to get started.")
 
     login_tab, register_tab = st.tabs(["Log in", "Register"])
 
+    # handling login, password recovery and email verification
     with login_tab:
         if st.session_state["pending_login"] is None:
 
             if st.session_state["login_locked_until"]:
                 show_login_countdown()
-        ##
+        
             st.caption("Enter your details to access your account.")
 
             with st.form("login_form"):
@@ -117,6 +124,7 @@ else:
                 st.session_state["forgot_password_mode"] = True
                 st.rerun()
 
+            # verifying the user's email before allowing a password reset
             if st.session_state["forgot_password_mode"]:
                 st.subheader("Forgot Password")
 
@@ -125,7 +133,7 @@ else:
                     user = get_user(conn, username.strip())
 
                     if user and user[4]:
-                        email = user[4]
+                        email = user[4] 
                         otp = generate_otp()
 
                         st.session_state["pending_password_reset"] = username.strip()
@@ -161,7 +169,7 @@ else:
                                 st.session_state["password_reset_otp"]
                             ):
                                 st.session_state["password_reset_verified"] = True
-                                st.success("Email verified successfully!")
+                                st.success("Email verified successfully")
 
                             else:
                                 st.error("Incorrect verification code.")
@@ -195,7 +203,7 @@ else:
 
                             update_password(conn, username, new_password)
 
-                            st.success("Password updated successfully! You can now log in.")
+                            st.success("Password updated successfully. You can now log in.")
 
                             st.session_state["forgot_password_mode"] = False
                             st.session_state["pending_password_reset"] = None
@@ -217,10 +225,10 @@ else:
 
                         st.rerun()
 
-            
+            # checking the password first then sending an email verification code
             if submitted:
-                # Check whether the user is locked out
-                
+
+                # checking whether the user is locked out
                 if (not st.session_state["login_locked_until"]
                     and (not username.strip() or not password)
                 ):
@@ -230,7 +238,7 @@ else:
                     ok, message = login_user(conn, username, password)
 
                     if ok:
-                        # Reset failed attempts after correct password
+                        # reseting failed attempts and locked session state after correct password
                         st.session_state["failed_login_attempts"] = 0
                         st.session_state["login_locked_until"] = None
 
@@ -247,27 +255,21 @@ else:
                             try:
                                 send_otp(user[4], otp)
 
-                                st.session_state["pending_login"] = {
-                                    "username": user[1],
-                                    "role": user[3]
-                                }
+                                st.session_state["pending_login"] = {"username": user[1], "role": user[3]}
                                 st.session_state["login_otp"] = otp
-                                st.session_state["login_otp_expiry"] = (
-                                    datetime.now() + timedelta(minutes=5)
-                                )
+                                st.session_state["login_otp_expiry"] = (datetime.now() + timedelta(minutes=5))
                                 st.session_state["login_otp_attempts"] = 0
 
-                                st.success("Verification code sent to your email!")
+                                st.success("Verification code sent to your email")
                                 conn.close()
                                 st.rerun()
 
                             except Exception:
-                                st.error(
-                                    "Unable to send the verification email. "
-                                    "Please try again."
-                                )
+                                st.error("Unable to send the verification email. "
+                                         "Please try again.")
 
                     else:
+                        # incrementing count for number of failed login attempts
                         st.session_state["failed_login_attempts"] += 1
 
                         if st.session_state["failed_login_attempts"] >= 3:
@@ -275,12 +277,11 @@ else:
                             
                         else:
                             remaining = 3 - st.session_state["failed_login_attempts"]
-                            st.error(
-                                f"{message} You have {remaining} attempts remaining."
-                            )
+                            st.error(f"{message} You have {remaining} attempts remaining.")
 
 
         else:
+            # complete login only after the emailed code is verified
             st.caption("Enter the six-digit verification code sent to your email.")
 
             with st.form("login_otp_form"):
@@ -288,6 +289,8 @@ else:
                 verify = st.form_submit_button("Verify and log in", type="primary", use_container_width=True)
 
             if verify:
+
+                # checking whether login otp has expired
                 if datetime.now() > st.session_state["login_otp_expiry"]:
 
                     st.session_state["pending_login"] = None
@@ -301,7 +304,6 @@ else:
                     st.session_state["login_otp"]
                 ):
                     details = st.session_state["pending_login"]
-
                     log_in(details["username"], details["role"])
 
                     st.session_state["pending_login"] = None
@@ -315,6 +317,7 @@ else:
                     st.rerun()
 
                 else:
+                    # incrementing number of failed login attempts
                     st.session_state["login_otp_attempts"] += 1
 
                     if st.session_state["login_otp_attempts"] >= 5:
@@ -349,15 +352,16 @@ else:
 
                 except Exception:
                     st.error("Unable to resend the verification email. Please try again.")
-            
+
+    # collecting new account details and verifying the email before registration        
     with register_tab:
         if st.session_state["pending_registration"] is None:
 
             st.caption("Fill in the details below to register.")
 
             with st.form("register_form"):
-                first_name = st.text_input("First Name", placeholder="Enter your first name") ## adding first name
-                last_name = st.text_input("Last Name", placeholder="Enter your last name") ## adding last name
+                first_name = st.text_input("First Name", placeholder="Enter your first name") 
+                last_name = st.text_input("Last Name", placeholder="Enter your last name") 
                 email = st.text_input("Email Address", placeholder="Enter your email address")
                 new_name = st.text_input("Username", placeholder="Choose a username")
                 new_password = st.text_input("Password", type="password", placeholder="Create a password")
@@ -373,6 +377,7 @@ else:
                 confirm = st.text_input("Confirm password", type="password", placeholder="Enter your password again")
                 registered = st.form_submit_button("Register", type="primary", use_container_width=True)
 
+            # checking the submitted details before sending a registration code
             if registered:
 
                 if not first_name.strip() or not last_name.strip():
@@ -441,6 +446,7 @@ else:
                                  "Please check your email configuration.")
 
         else:
+            # creating the account after the registration code is confirmed
             st.caption("Enter the six-digit verification code sent to your email.")
 
             with st.form("registration_otp_form"):
@@ -484,6 +490,7 @@ else:
                         st.error(message)
 
                 else:
+                    # incrementing number of failed otp attempts
                     st.session_state["otp_attempts"] += 1
 
                     if st.session_state["otp_attempts"] >= 5:

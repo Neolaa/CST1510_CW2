@@ -10,21 +10,23 @@ def init_session():
 
 
 def log_in(username, role):
+    """Remember who is logged in for the rest of the browser session."""
     st.session_state["logged_in"] = True
     st.session_state["username"] = username
     st.session_state["role"] = role
 
 
 def log_out():
+    """Clear the login values."""
     st.session_state["logged_in"] = False
     st.session_state["username"] = ""
     st.session_state["role"] = ""
 
 
 def require_login():
-    """Put this at the top of every page that needs a login. Logged out? The page stops here."""
+    """Logged out? The page stops here."""
     init_session()
     if not st.session_state["logged_in"]:
         st.warning("Please log in first: go to the Home page.")
-        st.stop()
+        st.stop() # ends the script run, so nothing below the call on the page is shown
     st.sidebar.write(f"Logged in as **{st.session_state['username']}**")

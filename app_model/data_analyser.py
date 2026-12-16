@@ -6,6 +6,7 @@ class dataAnalyser:
     def calculate_by_category(self, category, column, calculation):
         """Calculates a selected statistic and returns the category with its value"""
 
+        # Grouping the rows by category, then picking the calculation to run on each group
         grouped = self.df.groupby(category)[column]
         if calculation == "Highest Average" or calculation == "Lowest Average":
             results = grouped.mean()
@@ -20,7 +21,7 @@ class dataAnalyser:
             results = grouped.min()
 
         else:
-            return None, None
+            return None, None     # unknown calculation name
 
         if results.empty:
             return None, None

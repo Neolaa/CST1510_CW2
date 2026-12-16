@@ -2,7 +2,7 @@
 
 The COVID-19 Data Insights App is a web application that allows users to explore, analyse and manage COVID-19 data through visualisations and data analysis tools. It is designed for users who want to understand COVID-19 trends through an accessible and user-friendly interface.
 
-**Data:** The dataset is retrieved from from a csv file store in 'DATA/raw.csv'
+**Data:** The dataset is retrieved from from 'https://disease.sh/v3/covid-19/countries' and stored in a csv file, 'DATA/raw.csv'
 
 ## Run it
 
@@ -53,4 +53,6 @@ python -m pytest
 The application is deployed using Streamlit Community Cloud.
 
 **Live application:** https://covid-19-data-insights.streamlit.app/
+
+**Link to GitHub repository:** https://github.com/Neolaa/CST1510_CW2.git 
 

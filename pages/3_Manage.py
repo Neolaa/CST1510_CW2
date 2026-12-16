@@ -10,6 +10,7 @@ from pathlib import Path
 st.set_page_config(page_title="Manage", layout="wide")
 require_login()
 
+# setting up the background and display colours of page
 st.markdown("""
 <style>
 
@@ -54,13 +55,17 @@ if df.empty:
     st.stop()
 
 columns = get_columns(conn)
+
+# keeping track of columns which hold numbers
 is_number = {c: pd.api.types.is_numeric_dtype(df[c]) for c in columns}
 
 add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
 
+# ---- Tab 1: add a new row ----
 with add_tab:
     with st.form("add_form"):
         values = {}
+        # one input box for every column
         for column in columns:
             if is_number[column]:
                 values[column] = st.number_input(column, value=0.0)
@@ -70,10 +75,11 @@ with add_tab:
             add_record(conn, values)
             st.success("Row added.")
 
+# ---- Tab 2: change one value in one row ----
 with edit_tab:
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
     column = st.selectbox("Column to change", columns, key="edit_col")
-    if is_number[column]:
+    if is_number[column]: # checking if column is a number column
         new_value = st.number_input("New value", value=0.0, key="edit_number")
     else:
         new_value = st.text_input("New value", key="edit_text")
@@ -83,6 +89,7 @@ with edit_tab:
         else:
             st.error("No row has that id.")
 
+# ---- Tab 3: delete a row ----
 with delete_tab:
     delete_id = st.number_input("row_id of the row to delete", min_value=1, step=1, key="delete_id")
     sure = st.checkbox("Yes, delete it for good")

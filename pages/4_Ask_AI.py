@@ -26,6 +26,7 @@ def find_api_key():
 st.title("Ask AI about your data")
 st.caption(f"Provider: {AI_PROVIDER}")
 
+# without a key, show setup steps and stop the page
 api_key = find_api_key()
 if not api_key:
     st.info(
@@ -46,6 +47,7 @@ try:
 except Exception:
     total = 0
 
+# fill database from csv file if it is empty, show error and stop if there is no csv file
 if total == 0:
     if csv_path.exists():
         load_csv(conn, csv_path)
@@ -61,9 +63,11 @@ if df.empty:
     st.info("The database is empty. Run `python load_data.py` first.")
     st.stop()
 
+# keeping the chat history in the session
 if "chat" not in st.session_state:
     st.session_state["chat"] = []
 
+# showing all earlier messages
 for message in st.session_state["chat"]:
     with st.chat_message(message["role"]):
         st.write(message["content"])

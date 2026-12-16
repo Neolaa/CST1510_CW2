@@ -137,11 +137,13 @@ def register_user(conn, username, password, email,
                   first_name="", last_name=""):
     """Add a new user. Returns (True or False, a message)."""
 
+    # Tidying the input
     username = username.strip()
     email = email.strip().lower()
     first_name = first_name.strip()
     last_name = last_name.strip()
 
+    # Validating everything before touching the database
     if not first_name or not last_name:
         return False, "Please enter your first and last name."
     if username == "":

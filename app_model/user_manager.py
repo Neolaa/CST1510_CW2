@@ -1,7 +1,7 @@
 from app_model.users import update_email, change_password
 
 class UserManager:
-    """Manages account details and password changes."""
+    """Manages account details and password changes for the profile."""
 
     def __init__(self, conn):
         """Initialises the manager with a database connection."""

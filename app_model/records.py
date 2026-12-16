@@ -23,6 +23,7 @@ def get_all_records(conn):
 
 
 def count_records(conn):
+    """How many rows the records table has."""
     cur = conn.cursor()
     cur.execute(f"SELECT COUNT(*) FROM {TABLE}")
     return cur.fetchone()[0]

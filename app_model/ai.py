@@ -1,18 +1,18 @@
 from openai import OpenAI, OpenAIError
 
 # ---- Settings ------------------------------------------------------------------
-AI_PROVIDER = "groq"            # "groq" or "openai"
+AI_PROVIDER = "groq"            
 AI_SETTINGS = {
     "groq":   {"base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-120b"},
     "openai": {"base_url": None,                              "model": "gpt-4o-mini"},
 }
-# Model names change over time. If you get a "model not found" error, look at the
-# provider's current model list and paste a current name into "model" above.
 
+# setting up the prompt for the AI
 SYSTEM_PROMPT = (
     "You are a careful COVID-19 data assistant inside a small app."
     "Only answer questions related to COVID-19 statistics and trends, "
     "the application's dataset, and statistical concepts. "
+    "If a question could reasonably relate to the COVID-19 data, answer it."
     "Use the provided dataset summary when answering questions about "
     "specific figures or trends. Do not invent statistics or data. "
     "If the required information is not available, explain this clearly. "
@@ -27,13 +27,17 @@ def build_data_summary(df, sample_rows=5):
     We send a SUMMARY, not the whole table: it is cheaper and faster,
     and it keeps the rest of your data private.
     """
+
+    # size and column names
     lines = [f"The dataset has {len(df)} rows and these columns: {', '.join(df.columns)}."]
 
+    # basic statistics for the numeric columns
     numbers = df.select_dtypes("number").drop(columns=["row_id"], errors="ignore")
     if not numbers.empty:
         lines.append("Numeric columns (count, mean, min, max):")
         lines.append(numbers.describe().loc[["count", "mean", "min", "max"]].round(2).to_string())
 
+    # for text columns with few distinct values, show how many rows each value has
     for column in df.select_dtypes(exclude="number").columns:
         if 1 < df[column].nunique() <= 20:                       # a short list of categories
             counts = df[column].value_counts().head(10)

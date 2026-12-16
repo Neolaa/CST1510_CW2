@@ -12,6 +12,7 @@ from pathlib import Path
 st.set_page_config(page_title="Dashboard", layout="wide")
 require_login()
 
+# setting up the background and display colours of page
 st.markdown("""
 <style>
 
@@ -78,7 +79,7 @@ c2.metric(f"Average {value}", round(df[value].mean(), 2))
 c3.metric(f"Highest {value}", df[value].max())
 c4.metric(f"Lowest {value}", df[value].min()) ## added another metric
 
-# Calculations
+# Calculations for data analysis
 with st.form("Data Analyzer"):
     calculation = st.selectbox("Select Calculation", ["Highest Average", "Highest Total", "Lowest Average", "Lowest Total", "Highest", "Lowest"])
     this_statistic = st.selectbox("Select Statistic for Calculation", number_columns)
@@ -103,7 +104,7 @@ if submitted:
 # Global COVID-19 map
 st.subheader("Global COVID-19 Overview")
 
-map_metric = st.selectbox( "Select statistic", ["cases", "deaths", "recovered"] )
+map_metric = st.selectbox("Select statistic", ["cases", "deaths", "recovered"])
 
 map_df = df.copy()
 

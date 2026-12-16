@@ -5,13 +5,16 @@ from app_model.records import count_records, load_csv
 from app_model.schema import create_user_table
 from app_model.users import migrate_users_file
 
+# Finding the folder containing the project's data files.
 DATA_FOLDER = Path(__file__).parent / "DATA"
 
 
 if __name__ == "__main__":
+    # Opening the database and making sure the user table exists.
     conn = connect_database()
     create_user_table(conn)
 
+    # Importing the downloaded COVID-19 records if the CSV file is available.
     csv_file = DATA_FOLDER / "raw.csv"
     if csv_file.exists():
         load_csv(conn, csv_file)
@@ -19,6 +22,7 @@ if __name__ == "__main__":
     else:
         print("DATA/raw.csv not found - run fetch_data.py first.")
 
+    # Moving any users from the old text file into the database.
     moved = migrate_users_file(conn, DATA_FOLDER / "users.txt")
     print(f"Moved {moved} user(s) from users.txt into the users table.")
     conn.close()

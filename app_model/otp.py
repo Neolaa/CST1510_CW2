@@ -1,4 +1,3 @@
-
 import streamlit as st
 import smtplib
 import secrets
@@ -12,6 +11,8 @@ def generate_otp():
 
 def send_otp(receiver_email, otp):
     """Sends the otp to the user's email through gmail"""
+
+    # storing email details in Stremlit's secrets
     sender_email = st.secrets["EMAIL_ADDRESS"]
     app_password = st.secrets["EMAIL_APP_PASSWORD"]
 
@@ -37,11 +38,12 @@ you can safely ignore this email.
 
 """)
 
+    # Connecting to Gmail, switching to an encrypted connection, then sending the email
     with smtplib.SMTP("smtp.gmail.com", 587) as server:
         server.starttls()
         server.login(sender_email, app_password)
         server.send_message(message)
-        
+
 
 def resend_otp(receiver_email):
     """Generates and sends a new six-digit OTP to the specified email address"""

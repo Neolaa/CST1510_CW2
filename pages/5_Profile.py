@@ -92,17 +92,11 @@ if user:
     st.subheader("Update Email Address")
 
     with st.form("update_email_form"):
-        new_email = st.text_input(
-            "New email address",
-            value=user[4] or ""
-        )
-
+        new_email = st.text_input("New email address", value=user[4] or "")
         email_submit = st.form_submit_button("Update Email")
 
         if email_submit:
-            success, message = user_manager.update_email(
-                username, new_email
-            )
+            success, message = user_manager.update_email(username, new_email)
 
             if success:
                 st.success(message)
@@ -116,21 +110,10 @@ if user:
     st.subheader("Change Password")
 
     with st.form("change_password_form"):
-        current_password = st.text_input(
-            "Current password",
-            type="password"
-        )
 
-        new_password = st.text_input(
-            "New password",
-            type="password"
-        )
-
-        confirm_password = st.text_input(
-            "Confirm new password",
-            type="password"
-        )
-
+        current_password = st.text_input("Current password", type="password")
+        new_password = st.text_input("New password", type="password")
+        confirm_password = st.text_input("Confirm new password", type="password")
         password_submit = st.form_submit_button("Change Password")
 
         if password_submit:

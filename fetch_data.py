@@ -1,9 +1,3 @@
-"""
-fetch_data.py - Week 8: get data from an API and save it as DATA/raw.csv.
-
-Run it:  python fetch_data.py
-"""
-
 from pathlib import Path
 
 import pandas as pd
@@ -13,11 +7,11 @@ import requests
 
 URL = "https://disease.sh/v3/covid-19/countries"
 PARAMS = {}
-RECORDS_KEY = None                # the key that holds the list of records (None if the reply is already a list)
+RECORDS_KEY = None      # the key that holds the list of records (None if the reply is already a list)
 
-RENAME = {}                       # ugly column name -> short column name
-KEEP = ["country", "continent", "cases", "deaths", "recovered", "population"]                         # the columns you want, e.g. ["country", "continent", "cases"]
-MUST_HAVE = ["cases", "continent"]                    # drop any row that is empty in these columns
+RENAME = {}                 # ugly column name -> short column name
+KEEP = ["country", "continent", "cases", "deaths", "recovered", "population"]  # the columns we are keeping
+MUST_HAVE = ["cases", "continent"]      # drop any row that is empty in these columns
 
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
 
@@ -37,14 +31,14 @@ def get_data(url, params):
 
 def make_table(data, records_key):
     """Turn the JSON reply into a pandas table."""
+    # Use the specified key if the records are nested inside the response.
     records = data[records_key] if records_key else data
-    return pd.json_normalize(records, sep="_")      # nested {"a": {"b": 1}} becomes column a_b
+    return pd.json_normalize(records, sep="_")   # nested {"a": {"b": 1}} becomes column a_b
 
 
 def tidy_data(df):
     """Rename, keep and clean the columns."""
     df = df.rename(columns=RENAME)
-    # Extra cleaning for your own data can go here (the earthquake example in Step 5 shows two lines).
     df = df[KEEP]
     df = df.dropna(subset=MUST_HAVE)
     return df
@@ -58,6 +52,7 @@ def save_data(df, path):
 
 
 if __name__ == "__main__":
+    # Run each step in order when this file is executed directly.
     data = get_data(URL, PARAMS)
     if data is not None:
         table = make_table(data, RECORDS_KEY)

@@ -15,6 +15,7 @@ def make_db(tmp_path):
 
 
 def make_records(tmp_path):
+    """A fresh database with a small records table."""
     conn = make_db(tmp_path)
     pd.DataFrame({"name": ["a", "b"], "score": [1.0, 2.0]}).to_sql("records", conn, index=False)
     return conn
@@ -23,29 +24,34 @@ def make_records(tmp_path):
 # ---- users ---------------------------------------------------------------------
 
 def test_register_then_login(tmp_path):
+    """A user who just registered can log in with the same password."""
     conn = make_db(tmp_path)
     assert register_user(conn, "anna", "longenough1", "anna@gmail.com")[0] is True
     assert login_user(conn, "anna", "longenough1")[0] is True
 
 
 def test_wrong_password_is_refused(tmp_path):
+    """Logging in with the wrong password fails."""
     conn = make_db(tmp_path)
     register_user(conn, "anna", "longenough1", "anna@gmail.com")
     assert login_user(conn, "anna", "not-the-password")[0] is False
 
 
 def test_duplicate_username_is_refused(tmp_path):
+    """The same username cannot be registered twice."""
     conn = make_db(tmp_path)
     register_user(conn, "anna", "longenough1", "anna@gmail.com")
     assert register_user(conn, "ANNA", "longenough1", "anna@gmail.com")[0] is False
 
 
 def test_password_is_not_stored_as_plain_text(tmp_path):
+    """The database keeps a hash of the password, never the password itself."""
     conn = make_db(tmp_path)
     register_user(conn, "anna", "longenough1", "anna@gmail.com")
     assert "longenough1" not in get_user(conn, "anna")[2]
 
 def test_empty_username_is_refused(tmp_path):
+    """Registering with an empty username fails."""
     conn = make_db(tmp_path)
 
     result = register_user(
@@ -58,6 +64,7 @@ def test_empty_username_is_refused(tmp_path):
 # ---- data ----------------------------------------------------------------------
 
 def test_add_update_delete(tmp_path):
+    """Adding, changing and deleting a row each work"""
     conn = make_records(tmp_path)
     add_record(conn, {"name": "c", "score": 3.0})
     assert count_records(conn) == 3
@@ -68,11 +75,13 @@ def test_add_update_delete(tmp_path):
 
 
 def test_search_finds_a_known_row(tmp_path):
+    """Searching the name column for "a" finds exactly one row."""
     conn = make_records(tmp_path)
     assert len(search_records(conn, "name", "a")) == 1
 
 
 def test_unknown_column_is_blocked(tmp_path):
+    """A column name that does not exist is refused with an error."""
     conn = make_records(tmp_path)
     try:
         search_records(conn, "score; DROP TABLE records", "x")
@@ -99,16 +108,19 @@ class FakeClient:
 
 
 def test_summary_mentions_rows_and_columns():
+    """The data summary includes the number of rows and the column names."""
     text = build_data_summary(pd.DataFrame({"x": [1, 2, 3]}))
     assert "3 rows" in text and "x" in text
 
 
 def test_summary_counts_the_categories():
+    """The data summary shows how many rows each category has"""
     text = build_data_summary(pd.DataFrame({"kind": ["cat", "cat", "dog"]}))
     assert "cat: 2" in text and "dog: 1" in text
 
 
 def test_ask_ai_sends_the_question_and_returns_the_answer():
+    """The question is sent to the AI as the last message and the AI's answer is returned."""
     client = FakeClient()
     answer = ask_ai("How many rows?", pd.DataFrame({"x": [1, 2]}), client=client)
     assert answer == "fake answer"
